@@ -221,3 +221,7 @@ __marimo__/
 
 
 .idea/
+models/
+mlruns/
+mlflow.db
+reports/
