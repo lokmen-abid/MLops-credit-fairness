@@ -5,8 +5,9 @@ on:
   pull_request:
 
 jobs:
-  tests:
+  pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -20,3 +21,12 @@ jobs:
 
       - name: Lancer les tests
         run: python -m pytest
+
+      - name: Entraîner le modèle
+        run: python -m src.train
+
+      - name: Évaluer le modèle
+        run: python -m src.evaluate
+
+      - name: Porte de gouvernance
+        run: python -m src.gate
