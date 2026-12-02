@@ -69,6 +69,9 @@ def test_code_de_sortie(tmp_path, monkeypatch, di, code):
     eval_path.write_text(json.dumps(evaluation), encoding="utf-8")
     monkeypatch.setattr(gate, "EVALUATION_PATH", eval_path)
     monkeypatch.setattr(gate, "GATE_PATH", gate_path)
+    # Seuils figés pour ce test : il ne doit pas dépendre de la configuration réelle
+    monkeypatch.setattr(gate, "DI_MIN", DI_MIN)
+    monkeypatch.setattr(gate, "AUC_MIN", AUC_MIN)
 
     assert gate.main(tag=False) == code
     assert json.loads(gate_path.read_text(encoding="utf-8"))["model_version"] == 1

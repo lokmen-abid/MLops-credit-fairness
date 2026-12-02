@@ -82,7 +82,7 @@ def tag_model_version(name, version, status):
 
 def main(tag=True):
     results = json.loads(EVALUATION_PATH.read_text(encoding="utf-8"))
-    decision = decide(results["cv"])
+    decision = decide(results["cv"], di_min=DI_MIN, auc_min=AUC_MIN)
     decision["model_name"] = results["model_name"]
     decision["model_version"] = results["model_version"]
 
