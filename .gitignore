@@ -225,3 +225,4 @@ models/
 mlruns/
 mlflow.db
 reports/
+model/

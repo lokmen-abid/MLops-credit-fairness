@@ -1,0 +1,17 @@
+# Ce qui ne doit pas être envoyé à Docker lors du build
+# (le dossier .venv à lui seul pèse plusieurs Go)
+.venv/
+.git/
+.github/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Résultats d'exécution et fichiers de travail
+mlruns/
+mlflow.db
+reports/
+
+# Non nécessaires à l'exécution de l'API
+tests/
+scripts/
