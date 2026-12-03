@@ -14,7 +14,9 @@ import mlflow
 import mlflow.sklearn
 from mlflow import MlflowClient
 
+from src.biased import TRUSTED_TYPES as BIASED_TYPES
 from src.data import load_data
+from src.mitigated import TRUSTED_TYPES as MITIGATED_TYPES
 from src.tracking import CANDIDATE_ALIAS, MODEL_NAME, setup_mlflow
 
 MODEL_DIR = Path("model")
@@ -27,7 +29,10 @@ def main():
 
     if MODEL_DIR.exists():
         shutil.rmtree(MODEL_DIR)
-    mlflow.sklearn.save_model(model, str(MODEL_DIR))
+    # Les classes maison doivent être déclarées de confiance pour skops, à l'export aussi
+    mlflow.sklearn.save_model(
+        model, str(MODEL_DIR), skops_trusted_types=BIASED_TYPES + MITIGATED_TYPES
+    )
 
     metadata = {
         "model_name": MODEL_NAME,
