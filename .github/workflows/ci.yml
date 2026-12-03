@@ -31,6 +31,18 @@ jobs:
       - name: Porte de gouvernance
         run: python -m src.gate
 
+      # Les deux étapes suivantes n'ont lieu que si la porte est passée :
+      # elles sont ignorées automatiquement si l'étape précédente a échoué.
+      - name: Exporter le modèle
+        run: python -m src.export
+
+      - name: Conserver le modèle exporté
+        uses: actions/upload-artifact@v7
+        with:
+          name: model
+          path: model/
+          if-no-files-found: error
+
       # Les deux étapes suivantes tournent même si la porte a échoué (if: always())
       - name: Générer le rapport et l'afficher dans le résumé du run
         if: always()
@@ -45,3 +57,41 @@ jobs:
           name: rapports
           path: reports/
           if-no-files-found: warn
+
+  publish:
+    # needs : ce job ne démarre que si « pipeline » a réussi, donc si la porte est passée
+    needs: pipeline
+    # pas de publication pour les pull requests, seulement pour les push
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write   # droit de publier sur le registre GitHub
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Récupérer le modèle exporté
+        uses: actions/download-artifact@v8
+        with:
+          name: model
+          path: model
+
+      - name: Se connecter au registre GitHub (GHCR)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Construire et publier l'image
+        run: |
+          # Le nom d'une image doit être en minuscules
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -t "${IMAGE}:${GITHUB_SHA}" .
+          docker push "${IMAGE}:${GITHUB_SHA}"
+          # « latest » seulement depuis la branche main
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            docker tag "${IMAGE}:${GITHUB_SHA}" "${IMAGE}:latest"
+            docker push "${IMAGE}:latest"
+          fi
+          echo "Image publiée : ${IMAGE}:${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
