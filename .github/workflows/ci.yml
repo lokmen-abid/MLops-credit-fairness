@@ -3,6 +3,13 @@ name: CI
 on:
   push:
   pull_request:
+  # Lancement manuel (bouton « Run workflow ») : sert à la démonstration du modèle biaisé
+  workflow_dispatch:
+    inputs:
+      bias_demo:
+        description: "Entraîner le modèle volontairement biaisé (la porte doit le bloquer)"
+        type: boolean
+        default: false
 
 jobs:
   pipeline:
@@ -24,6 +31,8 @@ jobs:
 
       - name: Entraîner le modèle
         run: python -m src.train
+        env:
+          BIAS_DEMO: ${{ inputs.bias_demo && '1' || '0' }}
 
       - name: Évaluer le modèle
         run: python -m src.evaluate
