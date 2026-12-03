@@ -107,11 +107,11 @@ Le modèle biaisé (`src/biased.py`) retire 0,2 à la probabilité de bon payeur
 
 - **En local** :
   ```powershell
-  $env:BIAS_DEMO = "1"
+  $env:MODEL_VARIANT = "biased"
   python -m src.train; python -m src.evaluate; python -m src.gate
-  Remove-Item Env:BIAS_DEMO
+  Remove-Item Env:MODEL_VARIANT
   ```
-- **Sur GitHub** : Actions, CI, *Run workflow*, cocher `bias_demo`. Le job `pipeline` échoue à l'étape « Porte de gouvernance » et `publish` n'est pas exécuté.
+- **Sur GitHub** : Actions, CI, *Run workflow*, choisir la variante `biased`. Le job `pipeline` échoue à l'étape « Porte de gouvernance » et `publish` n'est pas exécuté.
 
 ## Limites
 

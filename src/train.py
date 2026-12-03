@@ -10,23 +10,35 @@ import mlflow.sklearn
 from mlflow import MlflowClient
 from sklearn.metrics import roc_auc_score
 
-from src.biased import TRUSTED_TYPES, AgePenaltyClassifier
+from src.biased import TRUSTED_TYPES as BIASED_TYPES
+from src.biased import AgePenaltyClassifier
 from src.data import SEED, TEST_SIZE, load_data, split_data
+from src.mitigated import TRUSTED_TYPES as MITIGATED_TYPES
+from src.mitigated import MitigatedClassifier
 from src.model import build_pipeline
 from src.tracking import CANDIDATE_ALIAS, MODEL_NAME, setup_mlflow
 
 
-def train(C=1.0, max_iter=1000, biased=False):
-    """Entraîne le pipeline ; retourne (modèle, métriques, X_train).
+VARIANTS = ("standard", "biased", "mitigated")
 
-    biased=True : enveloppe le modèle dans un biais d'âge explicite (démo).
+
+def train(C=1.0, max_iter=1000, variant="standard"):
+    """Entraîne un modèle ; retourne (modèle, métriques, X_train).
+
+    variant : "standard" (régression logistique), "biased" (biais d'âge
+    explicite, démo) ou "mitigated" (atténuation Fairlearn).
     """
+    if variant not in VARIANTS:
+        raise ValueError(f"variante inconnue : {variant!r} (choix : {VARIANTS})")
     X, y = load_data()
     X_train, X_test, y_train, y_test = split_data(X, y)
 
-    model = build_pipeline(X_train, C=C, max_iter=max_iter)
-    if biased:
-        model = AgePenaltyClassifier(estimator=model)
+    if variant == "mitigated":
+        model = MitigatedClassifier(max_iter=max_iter)
+    else:
+        model = build_pipeline(X_train, C=C, max_iter=max_iter)
+        if variant == "biased":
+            model = AgePenaltyClassifier(estimator=model)
     model.fit(X_train, y_train)
 
     metrics = {
@@ -37,12 +49,12 @@ def train(C=1.0, max_iter=1000, biased=False):
 
 
 def main(C=1.0, max_iter=1000):
-    # BIAS_DEMO=1 : entraîne le modèle volontairement biaisé (démonstration)
-    biased = os.environ.get("BIAS_DEMO") == "1"
+    # MODEL_VARIANT : standard (défaut), biased (démo de blocage) ou mitigated
+    variant = os.environ.get("MODEL_VARIANT") or "standard"
     setup_mlflow()
 
     with mlflow.start_run(run_name="logreg") as run:
-        model, metrics, X_train = train(C=C, max_iter=max_iter, biased=biased)
+        model, metrics, X_train = train(C=C, max_iter=max_iter, variant=variant)
 
         # Ce qui a produit le modèle (reproductibilité)
         mlflow.log_params({
@@ -51,7 +63,7 @@ def main(C=1.0, max_iter=1000):
             "seed": SEED,
             "test_size": TEST_SIZE,
             "n_train": len(X_train),
-            "bias_demo": biased,
+            "model_variant": variant,
         })
         # Ce que vaut le modèle
         mlflow.log_metrics(metrics)
@@ -61,7 +73,7 @@ def main(C=1.0, max_iter=1000):
             sk_model=model,
             name="model",
             registered_model_name=MODEL_NAME,
-            skops_trusted_types=TRUSTED_TYPES,  # autorise la classe maison
+            skops_trusted_types=BIASED_TYPES + MITIGATED_TYPES,  # autorise la classe maison
         )
 
         # L'alias "candidate" pointe vers cette version : evaluate.py la chargera
